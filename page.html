@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0b6b4f">
+<link rel="canonical" href="{{url}}">
+<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:site_name" content="대신 물어봤어요">
+<meta property="og:title" content="{{title}}"><meta property="og:description" content="{{desc}}"><meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{og}}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6b4f'/%3E%3Crect x='6' y='7' width='20' height='6' fill='%23ffe14d'/%3E%3Crect x='8' y='19' width='18' height='6' fill='%23fff' transform='rotate(14 17 22)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap">
+<link rel="stylesheet" href="{{root}}style.css">
+<script>document.documentElement.className='js'</script>
+</head>
+<body>
+<main>
+<header><h1>내가 찍은 제품, 끝까지 살아남을까?</h1><button id="snd">소리 끄기</button></header>
+<label id="ql" for="q">무엇을 사려고 하세요?</label>
+<select id="q">{{options}}</select>
+<p id="note" role="status" hidden></p>
+<div id="say" aria-live="polite"><b>“{{question}}”</b><p>첫 주에 AI가 말한 이름 {{count}}개예요. 하나 찍어보세요.</p></div>
+<div id="box" class="pick">{{names}}</div>
+<button id="go" class="big">다시 물어보기</button>
+<button id="s2" hidden>결과 보내기</button>
+<footer>{{source}}</footer>
+<noscript><p>자바스크립트가 꺼져 있어 눌러볼 수는 없어요. 아래 “결과 바로 보기”에서 결과를 볼 수 있어요.</p></noscript>
+<details><summary>결과 바로 보기</summary>{{result}}</details>
+<details><summary>다른 물건 {{total}}개 보기</summary>{{nav}}</details>
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script src="{{root}}app.js"></script>
+</body>
+</html>

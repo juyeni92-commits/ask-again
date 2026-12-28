@@ -17,7 +17,7 @@ a,button,textarea{font:inherit;color:inherit}button{cursor:pointer}a{text-underl
 .line,.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;padding:8px 14px;border-radius:4px;font-weight:700;text-align:center;text-decoration:none;background:none;border:1.5px solid currentColor}
 .go{min-height:62px;background:var(--yellow);border-color:var(--yellow);color:var(--ink);font-size:20px}
 .or{margin-top:40px}.things{border-top:2px solid #fff;margin-top:12px}.thing{display:block;padding:16px 0;border-bottom:1px solid #3c8f73;text-decoration:none}.thing b{font-size:22px}
-.thing .bar{display:block;height:14px;margin:8px 0 6px;background:var(--deep)}.thing .bar i{display:block;height:100%;background:var(--yellow)}.thing small{font-size:15px;color:var(--pale)}
+.thing .bar{position:relative;display:block;height:14px;margin:8px 0 6px;background:var(--deep)}.thing .bar i,.thing .bar u{position:absolute;left:0;top:0;height:100%;background:var(--brand)}.thing .bar i{background:var(--yellow)}.thing small b{font-size:inherit;color:#fff}.thing small{font-size:15px;color:var(--pale)}
 .count{margin-top:52px}.count h2{font-size:clamp(28px,8vw,36px)}mark{background:none;color:var(--yellow)}
 .field{display:block;width:100%;margin-top:18px}.field path{stroke-width:9;stroke-linecap:round;fill:none}.field .same{stroke:var(--yellow)}.field .brand{stroke:var(--brand)}.field .none{stroke:#2b8468}
 .key{list-style:none;margin:14px 0 0;padding:0;font-size:16px}.key li{padding-left:22px;position:relative}.key li:before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border-radius:50%;background:#2b8468}.key .same:before{background:var(--yellow)}.key .brand:before{background:var(--brand)}
@@ -41,3 +41,12 @@ footer{margin-top:48px;padding-top:20px;border-top:2px solid #fff;font-size:15px
 .things{margin-top:26px}.thing{padding:18px 0}.thing b{font-size:25px}
 .rest{margin-top:16px;font-size:15px;color:var(--pale)}.rest b{display:block;color:#fff;font-size:16px}
 div.ask{margin-top:40px}.ask h3{color:#fff}.ask .tags{margin-top:8px}
+
+/* 다시 물어보기 */
+.pick li,.round~.tags li{padding:0;font-size:15px}.pick{gap:8px 6px}.tags li>button{display:block;max-width:100%;min-height:44px;padding:8px 13px 8px 30px;border:0;background:none;font-weight:700;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;opacity:1}.tags li>button:focus-visible{outline-offset:-4px;outline-color:var(--green)}
+.tags .me{background:var(--ink);color:var(--yellow)}.tags .me:before{background:var(--yellow)}.tags .gone{opacity:0;transform:scale(.7);transition:opacity .28s,transform .28s}.tags li small{font-size:14px;font-weight:500}
+.bar-go{position:sticky;bottom:0;margin:12px -20px 0;padding:2px 20px 14px;background:var(--green);z-index:2}.board .bar-go .go{margin-top:10px}
+.round{padding-top:8px}.round .big{font-size:clamp(34px,10vw,46px);line-height:1.1;margin:0}.round .wk{margin-top:12px}.round .wk i{flex:1;max-width:40px;height:12px;background:var(--deep)}.round .wk i.on{background:var(--yellow)}.round .lead{margin-top:4px}
+.board{scroll-margin-top:14px}.board h2:focus{outline:none}.board h3{font-size:18px;margin-top:26px}.board .tested{margin-top:10px}.board div.ask{margin-top:8px}
+.mine-pick{margin:0 0 30px}.mine-pick p{margin:0;font-size:15px}.mine-pick dl{margin:14px 0 0}.mine-pick dt{font-size:15px;padding-top:10px;border-top:1px solid var(--rule)}.mine-pick dd{margin:0 0 10px;font-weight:700;font-size:18px}.mine-pick a{font-weight:700}
+.all small{color:var(--pale);font-size:14px}

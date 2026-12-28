@@ -1,4 +1,4 @@
-/* 이름 찾기, 시험한 제품인지 나눠 보여주기 */
+/* 다시 물어도 나오는지 보고, 이어서 시험한 제품인지 맞춘다 */
 (function () {
   "use strict";
   var D = JSON.parse(document.getElementById("data").textContent), $ = function (id) { return document.getElementById(id); };
@@ -84,18 +84,23 @@
   window.askAgain = { scan: scan, tested: function (t, i) { return tested(tidy(t), i); }, items: ITEMS };
 
   var home = function (item) { return D.page === "home" ? item.path + "/" : ""; };
+  /* 최근 몇 주 동안 나왔는지 */
+  function weeksOf(item, x) {
+    var key = x.kind === "same" ? item.p[x.of[0]][2] : x.key, r = item.r.filter(function (r) { return r[0] === key; })[0];
+    return r ? r[4].filter(Boolean).length : 0;
+  }
   function rows(list, item) {
     var ul = node("ul", "tested");
     list.forEach(function (x) {
       var p = item.p[x.of[0]], li = node("li"), a = link("", home(item) + p[2] + "/");
-var seen = item.r.filter(function (r) { return r[0] === p[2]; })[0], n = seen ? seen[4].filter(Boolean).length : 0;
+      var n = weeksOf(item, x);
       a.appendChild(node("b", "", p[1])); a.appendChild(node("small", "", n ? "AI가 " + item.nw + "주 중 " + n + "주에 말했어요" : "최근 " + item.nw + "주 동안 AI는 말하지 않았어요"));
       li.appendChild(a); ul.appendChild(li);
     });
     return ul;
   }
 
-  /* 이름을 늘어놓고, 한 번 누르면 시험 결과가 있는 이름과 아직 모르는 이름으로 갈라진다.
+  /* 이름을 늘어놓고, 한 번 누르면 붙여넣은 답의 이름이 시험 결과가 있는 것과 아직 모르는 것으로 갈라진다.
      모르는 이름은 떨어뜨리거나 지우지 않는다. 시험을 안 한 것이지, 시험에서 떨어진 것이 아니기 때문이다 */
   function board(box, list, item, note) {
     var ul = node("ul", "tags"), go = node("button", "go", "시험표와 한 번에 맞춰보기"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -138,20 +143,23 @@ var seen = item.r.filter(function (r) { return r[0] === p[2]; })[0], n = seen ? 
       part.appendChild(node("p", "lead", "시험에서 떨어진 게 아니라, 시험한 기록을 못 찾은 거예요. 시험한 제품보다 더 좋을 수도 있어요."));
       [["brand", "상표만 같거나, 어떤 제품인지 알 수 없어요"], ["none", "이번 시험에 들어가지 않은 상표예요"]].forEach(function (k) {
         var l = is(k[0]); if (!l.length) return;
-        part.appendChild(node("h3", "", k[1])); var ul = node("ul", "tags"); l.forEach(function (x) { ul.appendChild(node("li", "ask", x.name)); }); part.appendChild(ul);
+        part.appendChild(node("h3", "", k[1])); var ul = node("ul", "tags"); l.forEach(function (x) { var li = node("li", "ask", x.name), n = weeksOf(item, x); if (n) li.appendChild(node("small", "", " " + item.nw + "주 중 " + n + "주")); ul.appendChild(li); }); part.appendChild(ul);
       });
       part.appendChild(node("p", "note", "살 때 볼 것: " + item.test.look + ". 시험한 제품의 원문과 견줘보세요."));
       box.appendChild(part);
     }
-    /* 시험은 했지만 이 이름들에 없던 제품. 위의 수와 더하면 시험한 제품 수가 된다 */
-    var rest = item.p.filter(function (p, i) { return !same.some(function (x) { return x.of[0] === i; }); });
-    if (rest.length && list.length > 1) {
-      var more = node("p", "rest"); more.appendChild(node("b", "", "시험한 제품은 모두 " + item.p.length + "개예요. " + (same.length ? "나머지 " : "") + rest.length + "개는 위 이름 " + list.length + "개에 없었어요."));
-      rest.forEach(function (p, i) { if (i) more.appendChild(document.createTextNode(", ")); more.appendChild(link("", home(item) + p[2] + "/", p[1])); });
-      box.appendChild(more);
-    }
+    if (list.length > 1) rest(box, same, item, "위 이름 " + list.length + "개에 없었어요.");
     if (note) box.appendChild(node("p", "note", note));
     box.appendChild(link("go", item.test.url, "시험 결과 원문 보기"));
+  }
+
+  /* 시험은 했지만 이 이름들에 없던 제품. 위의 수와 더하면 시험한 제품 수가 된다 */
+  function rest(box, same, item, where) {
+    var left = item.p.filter(function (p, i) { return !same.some(function (x) { return x.of[0] === i; }); });
+    if (!left.length) return;
+    var more = node("p", "rest"); more.appendChild(node("b", "", "시험한 제품은 모두 " + item.p.length + "개예요. " + (same.length ? "나머지 " : "") + left.length + "개는 " + where));
+    left.forEach(function (p, i) { if (i) more.appendChild(document.createTextNode(", ")); more.appendChild(link("", home(item) + p[2] + "/", p[1])); });
+    box.appendChild(more);
   }
 
   function answer(text, item) {
@@ -171,7 +179,7 @@ var seen = item.r.filter(function (r) { return r[0] === p[2]; })[0], n = seen ? 
       if (where) return;
       var seen = {};
       i.p.forEach(function (p, k) { if (clean(p[1]).indexOf(q) >= 0) { seen[p[2]] = 1; list.push({ kind: "same", of: [k], name: p[1] }); } });
-      i.r.forEach(function (r) { if (r[2] !== "same" && list.length < 30 && clean(r[1]).indexOf(q) >= 0) list.push({ kind: r[2], of: r[3], name: r[1] }); });
+      i.r.forEach(function (r) { if (r[2] !== "same" && list.length < 30 && clean(r[1]).indexOf(q) >= 0) list.push({ key: r[0], kind: r[2], of: r[3], name: r[1] }); });
       if (list.length) where = i;
     });
     if (!where) return false;
@@ -190,11 +198,11 @@ var seen = item.r.filter(function (r) { return r[0] === p[2]; })[0], n = seen ? 
   });
 
   if (D.page === "home") {
-    var last = store.get(), item = last && last.kind === "same" && ITEMS.filter(function (i) { return i.path === last.path; })[0];
+    var last = store.get(), item = last && ITEMS.filter(function (i) { return i.path === last.path; })[0];
     if (item) {
       var now = item.r.filter(function (r) { return r[0] === last.key; })[0], p = $("last");
       p.appendChild(document.createTextNode("지난번에 본 "));
-      p.appendChild(link("", item.path + "/" + last.key + "/", last.name));
+      p.appendChild(link("", item.path + "/" + (last.kind === "same" ? last.key + "/" : ""), last.name));
       p.appendChild(document.createTextNode(item.week > last.week ? ". 그 뒤 새로 받은 " + day(item.week) + " 주 답에는 " + (now && now[4][now[4].length - 1] ? "또 나왔어요." : "안 나왔어요.")
         : ". 다음 새 답이 오면 또 나왔는지 여기서 알려줄게요."));
       p.hidden = false;
@@ -207,6 +215,122 @@ var seen = item.r.filter(function (r) { return r[0] === p[2]; })[0], n = seen ? 
   }
 
   if (D.page !== "item") return;
-  D = NOW;
-  board($("board"), D.top.map(function (k) { var r = D.r.filter(function (x) { return x[0] === k; })[0]; return { key: r[0], name: r[1], kind: r[2], of: r[3] }; }), D);
+
+  /* 첫 주에 나온 이름을 늘어놓고, 한 번 누르면 다음 주 답을 차례로 맞춰본다.
+     어느 주 답에 안 나온 이름은 빠지고, 끝까지 나온 이름은 이어서 시험표와 맞춘다 */
+  (function (item) {
+    var box = $("board"), pick = null, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var row = {}; item.r.forEach(function (r) { row[r[0]] = r; });
+    var list = item.first.map(function (k) { var r = row[k], out = r[4].indexOf(0); return { key: r[0], name: r[1], kind: r[2], of: r[3], out: out < 0 ? item.nw : out }; });
+    var left = function (w) { return list.filter(function (x) { return x.out > w; }); };
+    var wait = function (f, ms) { setTimeout(f, calm ? 0 : ms); };
+
+    function start() {
+      pick = null; box.textContent = "";
+      var ul = node("ul", "tags pick"), bar = node("div", "bar-go"), go = node("button", "go", "대신 다시 물어보기");
+      list.forEach(function (x) {
+        var li = node("li"), b = node("button", "", x.name); b.type = "button"; b.setAttribute("aria-pressed", "false");
+        b.onclick = function () {
+          pick = pick === x ? null : x;
+          list.forEach(function (y) { y.li.classList.toggle("me", y === pick); y.li.firstChild.setAttribute("aria-pressed", String(y === pick)); });
+          go.textContent = pick ? "이 제품, 다시 물어보기" : "대신 다시 물어보기";
+        };
+        x.li = li; li.appendChild(b); ul.appendChild(li);
+      });
+      go.type = "button"; go.onclick = function () { play(ul, bar); };
+      bar.appendChild(go); box.appendChild(ul); box.appendChild(bar);
+    }
+
+    function play(ul, bar) {
+      var top = node("div", "round"), big = node("p", "big"), sub = node("p", "lead"), dots = node("p", "wk"), span = node("span"), w = 0;
+      item.ws.forEach(function () { span.appendChild(node("i")); }); dots.appendChild(span);
+      [big, dots, sub].forEach(function (e) { top.appendChild(e); });
+      box.style.minHeight = "88vh"; bar.remove(); ul.classList.remove("pick"); box.insertBefore(top, ul);
+      list.forEach(function (x) { x.li.firstChild.disabled = true; });
+      function say() {
+        big.textContent = (w + 1) + "주째, " + left(w).length + "개";
+        sub.textContent = pick && pick.out <= w ? "고른 제품은 " + (pick.out + 1) + "주째 답에 안 나왔어요" : pick && w ? "고른 제품이 또 나왔어요" : day(item.ws[w]) + " 주에 받은 답";
+        for (var i = 0; i <= w; i++) span.children[i].className = "on";
+      }
+      function next() {
+        if (w === item.nw - 1) { wait(match, 350); return; }
+        w++; say();
+        var gone = list.filter(function (x) { return x.out === w; }), stay = left(w);
+        gone.forEach(function (x) { x.li.classList.add("gone"); });
+        wait(function () {
+          var before = stay.map(function (x) { return x.li.getBoundingClientRect(); });
+          gone.forEach(function (x) { x.li.remove(); });
+          if (!calm) stay.forEach(function (x, i) {
+            var r = x.li.getBoundingClientRect(), dx = before[i].left - r.left, dy = before[i].top - r.top;
+            if ((dx || dy) && x.li.animate) x.li.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: 260, easing: "ease-out" });
+          });
+          wait(next, gone.length ? 380 : 200);
+        }, gone.length ? 320 : 120);
+      }
+      /* 남은 이름을 시험표와 맞춘다 */
+      function match() {
+        var stay = left(item.nw - 1);
+        big.textContent = stay.length ? stay.length + "개, 시험은 했을까?" : "하나도 안 남았어요"; sub.textContent = "한국소비자원 시험표와 맞춰봐요";
+        stay.forEach(function (x, i) {
+          wait(function () {
+            x.li.className = x.kind === "same" ? "yes" : "ask";
+            if (!calm && x.li.animate) x.li.animate([{ transform: "rotateX(90deg)" }, { transform: "rotateX(0) scale(1.05)", offset: .7 }, { transform: "none" }], { duration: 260 });
+          }, 500 + i * 130);
+        });
+        wait(done, 1500 + stay.length * 130);
+      }
+      say(); box.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+      wait(next, 700);
+    }
+
+    function verdict(x) {
+      var card = node("div", "sheet mine-pick"), n = item.nw;
+      card.appendChild(node("p", "", "내가 고른 제품")); card.appendChild(node("h2", "", x.name));
+      var dl = node("dl"), add = function (q, a) { dl.appendChild(node("dt", "", q)); dl.appendChild(node("dd", "", a)); };
+      add("다시 물어도 나왔나", x.out === n ? n + "주 내내 나왔어요" : (x.out + 1) + "주째 답에 안 나왔어요. 모두 " + weeksOf(item, x) + "주에 나왔어요");
+      add("시험했나", x.kind === "same" ? "시험 결과가 있어요" : x.kind === "brand" ? "아직 몰라요. 상표는 시험표에 있지만 같은 제품인지 알 수 없어요" : "아직 몰라요. 이번 시험에 없는 상표예요");
+      card.appendChild(dl);
+      if (x.kind === "brand" && x.of.length) {
+        var p = node("p", "", "시험한 " + item.p[x.of[0]][0] + " 제품: ");
+        x.of.forEach(function (i, n) { if (n) p.appendChild(document.createTextNode(", ")); p.appendChild(link("", item.p[i][2] + "/", item.p[i][1])); });
+        card.appendChild(p);
+      }
+      if (x.kind === "same") card.appendChild(link("", item.p[x.of[0]][2] + "/", "이 제품 자세히 보기"));
+      return card;
+    }
+
+    function done() {
+      var n = item.nw, stay = left(n - 1), gone = list.filter(function (x) { return x.out < n; });
+      var is = function (l, same) { return l.filter(function (x) { return (x.kind === "same") === same; }); };
+      var both = is(stay, true), ask = is(stay, false), late = is(gone, true), tested = both.concat(late);
+      box.textContent = ""; box.style.minHeight = "";
+      if (pick) { box.appendChild(verdict(pick)); store.set({ path: item.path, key: pick.key, name: pick.name, kind: pick.kind, week: item.week }); }
+      var h = node("h2", "left", stay.length ? list.length + "개 중 " + stay.length + "개만 계속 나왔어요" : list.length + "개 모두 중간에 안 나왔어요"); h.tabIndex = -1; box.appendChild(h);
+      box.appendChild(node("p", "lead", both.length ? "그중 " + (both.length === stay.length ? both.length + "개 모두 " : both.length + "개는 ") + "시험 결과도 있어요. 확인할 자료가 있다는 뜻이고, 더 좋다는 뜻은 아니에요." : "그중 시험 결과가 있는 이름은 없었어요."));
+      if (both.length) { box.appendChild(node("h3", "", "계속 나왔고, 시험 결과도 있어요 (" + both.length + "개)")); box.appendChild(rows(both, item)); }
+      if (ask.length) {
+        var part = node("div", "ask"), ul = node("ul", "tags");
+        part.appendChild(node("h3", "", "계속 나왔지만, 시험은 아직 몰라요 (" + ask.length + "개)"));
+        ask.forEach(function (x) { ul.appendChild(node("li", "ask", x.name)); }); part.appendChild(ul);
+        part.appendChild(node("p", "lead", "시험에서 떨어진 게 아니라, 이 이름으로 시험한 기록을 못 찾은 거예요. 상표만 적혀서 어떤 제품인지 알 수 없는 것도 있어요. 더 좋은 제품일 수도 있어요."));
+        box.appendChild(part);
+      }
+      if (late.length) { var l = node("div", "ask"); l.appendChild(node("h3", "", "중간에 안 나온 주가 있지만, 시험 결과는 있어요 (" + late.length + "개)")); l.appendChild(rows(late, item)); box.appendChild(l); }
+      rest(box, tested, item, "첫 주 답에 없었어요.");
+      box.appendChild(link("go", item.test.url, "시험 결과 원문 보기"));
+      var s = node("button", "line", "결과 보내기"), again = node("button", "line", "다른 제품 골라보기"); s.type = again.type = "button";
+      s.onclick = function () { send(s, "대신 물어봤어요", "AI가 추천한 " + item.label + " " + list.length + "개 중 " + n + "주 내내 나온 건 " + stay.length + "개, 시험 결과까지 있는 건 " + both.length + "개예요.", location.href.split("#")[0]); };
+      again.onclick = function () { start(); box.scrollIntoView({ block: "center" }); };
+      box.appendChild(s); box.appendChild(again);
+      var other = is(gone, false);
+      if (other.length) {
+        var d = node("details"), o = node("ul", "all"); d.appendChild(node("summary", "", "중간에 안 나온 다른 이름 " + other.length + "개 보기"));
+        d.appendChild(node("p", "", "나쁜 제품이라는 뜻이 아니라, AI가 그 주에 말하지 않은 거예요. 시험한 기록도 아직 못 찾았어요."));
+        other.forEach(function (x) { var li = node("li", "", x.name); li.appendChild(node("small", "", " " + n + "주 중 " + weeksOf(item, x) + "주")); o.appendChild(li); });
+        d.appendChild(o); box.appendChild(d);
+      }
+      h.focus({ preventScroll: true }); box.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    }
+    start();
+  })(NOW);
 })();

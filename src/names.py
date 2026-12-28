@@ -65,6 +65,27 @@ def sort_answer(text, entities, products, not_product, not_item):
     return {products[i]["slug"] for i in hit}, rest
 
 
+def seen_in(names, texts):
+    """이름들 가운데 답의 문장에 실제로 나온 것을 고릅니다. names 는 {이름 열쇠: 이름}.
+
+    GenRank가 정리한 이름 목록에는 빠지는 이름이 있어서, "안 나왔다"는 말은 문장을 직접 보고 정합니다.
+    "퍼실"은 "퍼실 디스크"로만 나와도 나온 것입니다.
+    """
+    seen = set()
+    for text in texts:
+        flat, starts = "", set()
+        for word in re.findall(r"\w+", text.replace("_", " ").lower()):
+            starts.add(len(flat))
+            flat += word
+        for key in names:
+            at = flat.find(key)
+            while at >= 0 and at not in starts:
+                at = flat.find(key, at + 1)
+            if at >= 0:
+                seen.add(key)
+    return seen
+
+
 def sort_names(item, test):
     """저장해 둔 주별 결과를 이름마다 모읍니다."""
     weeks, rows, products = sorted(item["weeks"]), {}, test["products"]
@@ -80,4 +101,9 @@ def sort_names(item, test):
             row = rows.setdefault(key, {"key": key, "name": item["names"][key], "kind": "brand" if of else "none", "of": of, "n": 0, "weeks": [0] * len(weeks)})
             row["n"] += n
             row["weeks"][w] = 1
+    # 답의 문장에 나온 이름은, GenRank의 이름 목록에 없던 주에도 나온 것입니다
+    for w, week in enumerate(weeks):
+        for key in item["weeks"][week].get("seen", []):
+            if key in rows:
+                rows[key]["weeks"][w] = 1
     return sorted(rows.values(), key=lambda r: (-r["n"], r["name"]))

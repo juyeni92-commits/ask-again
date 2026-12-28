@@ -17,7 +17,7 @@ import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from names import sort_names  # noqa: E402
+from names import key_of, sort_names  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "site")
@@ -111,20 +111,19 @@ def item_page(item, data):
         f = test["found"]
         found = '<section class="sheet"><h2>{}</h2>{}<p><a href="{}" target="_blank" rel="noopener">{}</a></p></section>'.format(
             esc(f["h"]), "".join("<p>{}</p>".format(esc(p)) for p in f["p"]), esc(f["src"][1]), esc(f["src"][0]))
-    top = top_of(item)
-    body = ('<h1>{label} 추천,<br>시험한 건 몇 개?</h1>{status}'
-            '<p class="lead">AI에게 “{q}”라고 {n}주 동안 물어서 제일 많이 나온 이름 {nt}개예요.</p>'
+    first, keep, both = funnel(item)
+    body = ('<h1>{label} 추천,<br>다시 물어도<br>또 나올까?</h1>{status}'
+            '<p class="lead">AI에게 “{q}”라고 물었더니 첫 주에 나온 이름 {nt}개예요. 사려는 제품이 있으면 눌러보세요.</p>'
             '<div id="board" class="board"><ul class="tags">{tags}</ul></div>'
-            '<section class="count"><h2>AI가 이름을 {total}번 말했는데<br>시험 결과가 있는 건 <mark>{same}번</mark>이에요</h2><p>같은 이름이 여러 번 나온 것까지 모두 센 숫자예요.</p>{field}'
-            '<ul class="key"><li class="same">시험한 그 제품 {same}번</li><li class="brand">상표만 같거나 알 수 없음 {brand}번</li><li class="nope">이번 시험에 없음 {none}번</li></ul></section>'
             '{box}{found}'
             '<details><summary>시험한 제품 {m}개 모두 보기</summary><ul class="all">{table}</ul></details>'
-            '<details><summary>이름을 어떻게 나눴는지 보기</summary>{lists}<p>AI가 한 번도 말하지 않은 시험 제품은 여기에 없어요. 가게 이름이나 린스처럼 이 물건이 아닌 것은 뺐어요. 이름이 애매하면 확인된 것으로 치지 않았어요.</p></details>{others}{src}').format(
-        label=esc(item["label"]), status=status(data), q=esc(item["question"]), n=len(weeks), nt=len(top), tags="".join("<li>{}</li>".format(esc(r["name"])) for r in top), box=ask_box(), total=total, same=part["same"], brand=part["brand"], none=part["none"],
+            '<details><summary>이름을 어떻게 나눴는지 보기</summary><p>{n}주 동안 AI가 이름을 모두 {total}번 말했고, 그중 {same}번이 시험한 바로 그 제품이에요. 같은 이름이 여러 번 나온 것까지 센 숫자예요.</p>{field}'
+            '<ul class="key"><li class="same">시험한 그 제품 {same}번</li><li class="brand">상표만 같거나 알 수 없음 {brand}번</li><li class="nope">이번 시험에 없음 {none}번</li></ul>{lists}<p>한 주라도 답에 안 나오면 그 주부터 뺐어요. 더 긴 이름 속에 나온 것도 나온 것으로 쳤어요. 같은 제품을 AI가 전혀 다르게 적었으면 다른 이름으로 셌을 수 있어요.</p><p>AI가 한 번도 말하지 않은 시험 제품은 여기에 없어요. 가게 이름이나 린스처럼 이 물건이 아닌 것은 뺐어요. 이름이 애매하면 확인된 것으로 치지 않았어요.</p></details>{others}{src}').format(
+        label=esc(item["label"]), status=status(data), q=esc(item["question"]), n=len(weeks), nt=len(first), tags="".join("<li>{}</li>".format(esc(r["name"])) for r in first), box=ask_box(), total=total, same=part["same"], brand=part["brand"], none=part["none"],
         field=field(rows), m=len(test["products"]), found=found, table=table, lists=lists, others=others(item, "../"), src=source(item, test, weeks, data))
     payload = {"page": "item", "root": "../", "items": [pack(item)]}
-    shell("{} 추천, AI가 말한 이름 중 {:.0f}%만 시험 결과가 있어요 | 대신 물어봤어요".format(item["label"], 100 * part["same"] / total),
-          "AI가 {}주 동안 추천한 {} 이름 {}번을 {} 시험표와 맞춰봤어요. 사려는 제품이 확인된 제품인지 바로 찾아보세요.".format(len(weeks), item["label"], total, TESTS["agency"]),
+    shell("{} 추천, 다시 물어도 나온 건 {}개 중 {}개 | 대신 물어봤어요".format(item["label"], len(first), len(keep)),
+          "AI가 추천한 {} 이름 {}개 중 {}주 내내 나온 건 {}개, {} 시험 결과까지 있는 건 {}개예요. 사려는 제품은 어떤지 바로 확인해 보세요.".format(item["label"], len(first), len(weeks), len(keep), TESTS["agency"], len(both)),
           path, item["path"], body, payload, "../", "item")
 
 
@@ -152,16 +151,23 @@ def ask_box():
             '<p class="safe">붙여넣은 글은 어디에도 보내지 않아요.</p><div id="out" aria-live="polite"></div></section>')
 
 
-def top_of(item):
-    return item["rows"][:12]
+def funnel(item):
+    """첫 주에 나온 이름, 그중 모든 주에 나온 이름, 그중 시험 결과도 있는 이름"""
+    week = item["weeks"][item["w"][0]]
+    first = [r for r in item["rows"] if r["weeks"][0] and (r["key"] in week["same"] if r["kind"] == "same" else r["key"] in week["names"])]
+    named = {key_of(r["name"]) for r in first if r["kind"] == "same"}
+    first = [r for r in first if r["kind"] == "same" or r["key"] not in named]
+    first.sort(key=lambda r: (-(week["same"] if r["kind"] == "same" else week["names"])[r["key"]], r["name"]))
+    keep = [r for r in first if all(r["weeks"])]
+    return first, keep, [r for r in keep if r["kind"] == "same"]
 
 
 def pack(item):
     """화면에서 이름을 맞출 때 쓰는 자료. 나누는 규칙은 names.py 와 같다"""
     test = item["t"]
-    return {"path": item["path"], "label": item["label"], "kind": test["kind"], "week": item["w"][-1], "nw": len(item["w"]),
+    return {"path": item["path"], "label": item["label"], "kind": test["kind"], "week": item["w"][-1], "nw": len(item["w"]), "ws": item["w"],
             "test": {k: test[k] for k in ("title", "date", "url", "look")},
-            "top": [r["key"] for r in top_of(item)],
+            "first": [r["key"] for r in funnel(item)[0]],
             "p": [[p["brand"], p["name"], p["slug"], p["match"], p["exclude"], p["brand_match"]] for p in test["products"]],
             "r": [[r["key"], r["name"], r["kind"], r["of"], r["weeks"]] for r in item["rows"]]}
 
@@ -172,24 +178,23 @@ def others(item, root):
 
 
 def home(data):
-    total = sum(r["n"] for i in ITEMS for r in i["rows"])
-    same = sum(r["n"] for i in ITEMS for r in i["rows"] if r["kind"] == "same")
+    sums = [sum(len(part) for part in parts) for parts in zip(*(funnel(i) for i in ITEMS))]
     cards = ""
     for i in ITEMS:
-        n, s = sum(r["n"] for r in i["rows"]), sum(r["n"] for r in i["rows"] if r["kind"] == "same")
-        cards += ('<a class="thing" href="{}/"><b>{}</b><span class="bar"><i style="width:{:.1f}%"></i></span><small>AI가 말한 이름 {}번 중 {}번은 시험 결과가 있음</small></a>').format(
-            i["path"], esc(i["label"]), 100 * s / n, n, s)
+        n, k, s = (len(part) for part in funnel(i))
+        cards += ('<a class="thing" href="{}/"><b>{}</b><span class="bar"><u style="width:{:.1f}%"></u><i style="width:{:.1f}%"></i></span><small>{}개 중 {}개가 계속 나왔고, <b>{}개는 시험 결과도 있음</b></small></a>').format(
+            i["path"], esc(i["label"]), 100 * k / n, 100 * s / n, n, k, s)
     weeks = sorted({w for i in ITEMS for w in i["w"]})
-    body = ('<h1>AI가 추천한 제품,<br>시험은 했을까?</h1><p class="lead">AI가 제일 많이 말한 이름을 실제 시험표와 한 번에 맞춰봐요. 무엇을 사려고 하세요?</p>{status}'
+    body = ('<h1>AI가 추천한 제품,<br>대신 다시<br>물어봤어요</h1><p class="lead">매주 다시 물어도 또 나오는지, 실제로 시험한 제품인지까지 확인해요. 무엇을 사려고 하세요?</p>{status}'
             '<p id="last" class="note" hidden></p><div class="things">{cards}</div>{box}'
-            '<section class="count"><h2>AI가 이름을 {total:,}번 말했는데<br>시험 결과가 있는 건 <mark>{same}번</mark>이에요</h2><p>나머지는 시험에서 떨어진 게 아니라, 시험한 기록을 못 찾은 거예요. 더 좋은 제품일 수도 있어요.</p></section>'
+            '<section class="count"><h2>처음 말한 이름 {n1}개,<br>다시 물어도 계속 나온 건 <mark>{n2}개</mark>,<br>시험 결과까지 있는 건 <mark>{n3}개</mark></h2><p>나머지가 나쁜 제품이라는 뜻은 아니에요. AI가 다시 말하지 않았거나, 시험한 기록을 못 찾은 거예요.</p></section>'
             '<footer><h2>어디서 온 정보인가요</h2><p><b>AI 답</b> 출처 {links}. {a} 주부터 {b} 주까지 받은 답이고, 매주 새 답으로 바뀌어요.</p>'
             '<p><b>시험</b> {agency}이 {year}년에 발표한 시험 가운데 원문을 직접 맞춰본 것만 넣었어요.</p>'
             '<p>광고나 제휴를 받지 않아요. 어떤 제품을 사라고 권하지 않아요.</p></footer>').format(
-        status=status(data), box=ask_box(), cards=cards, total=total, same=same, agency=TESTS["agency"], year="~".join(sorted({i["t"]["date"][:4] for i in ITEMS})), a=day(weeks[0]), b=day(weeks[-1]),
+        status=status(data), box=ask_box(), cards=cards, n1=sums[0], n2=sums[1], n3=sums[2], agency=TESTS["agency"], year="~".join(sorted({i["t"]["date"][:4] for i in ITEMS})), a=day(weeks[0]), b=day(weeks[-1]),
         links=", ".join('<a href="https://www.genrank.com/ko-kr/q/{}" target="_blank" rel="noopener">GenRank.com {}</a>'.format(i["slug"], esc(i["label"])) for i in ITEMS))
-    shell("AI가 추천한 제품, 시험은 했을까? | 대신 물어봤어요",
-          "AI가 추천한 제품이 실제로 시험한 제품인지 대신 맞춰봐요. 한 번 누르면 시험 결과가 있는 제품과 아직 모르는 제품으로 나눠주고, AI에게 받은 답을 붙여넣어도 한꺼번에 확인돼요.", "", "home", body,
+    shell("AI가 추천한 제품, 대신 다시 물어보고 확인했어요 | 대신 물어봤어요",
+          "AI가 추천한 제품이 다시 물어도 또 나오는지, 실제로 시험한 제품인지 대신 확인해요. 한 번 누르면 매주 받은 답과 시험표를 이어서 맞춰주고, 내가 받은 AI 답을 붙여넣어도 돼요.", "", "home", body,
           {"page": "home", "root": "", "items": [pack(i) for i in ITEMS]}, "", "home")
 
 
@@ -207,6 +212,8 @@ def main():
     for name in ("style.css", "app.js"):
         shutil.copy(os.path.join(HERE, name), OUT)
     for item in ITEMS:
+        # 답의 문장으로 확인한 주만 씁니다. 확인하지 못한 주로 "안 나왔다"고 말하지 않습니다
+        item["weeks"] = {w: v for w, v in item["weeks"].items() if "seen" in v}
         item["t"], item["w"] = TESTS["items"][item["path"]], sorted(item["weeks"])
         item["rows"] = sort_names(item, item["t"])
     home(data)

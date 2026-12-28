@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from names import sort_answer  # noqa: E402
+from names import seen_in, sort_answer, tidy  # noqa: E402
 
 RUNS = "https://www.genrank.com/api/v2/runs?language=ko"
 RESULTS = "https://www.genrank.com/api/v2/questions/{slug}/results?language=ko&week={week}"
@@ -60,21 +60,22 @@ def fetch(url):
             raise ApiError(type(error).__name__)
 
 
-def count(result, test, not_product):
-    """답마다 같은 제품은 한 번만 셉니다. 시험한 제품인지는 답의 문장으로 정합니다."""
-    same, names, counter, answers = collections.Counter(), {}, collections.Counter(), 0
+def count(result, test, not_product, known):
+    """답마다 같은 제품은 한 번만 셉니다. 시험한 제품인지, 앞서 나온 이름(known)이 또 나왔는지는 답의 문장으로 정합니다."""
+    same, names, counter, texts = collections.Counter(), {}, collections.Counter(), []
     for response in result.get("responses") or []:
         text = response.get("response_text") or ""
         if not text.strip():
             continue
-        answers += 1
+        texts.append(tidy(text))
         found, rest = sort_answer(text, [e.get("name") for e in response.get("entities") or []],
                                   test["products"], not_product, test["not_item"])
         same.update(found)
         counter.update(rest.keys())
         for key, name in rest.items():
             names.setdefault(key, name)
-    return answers, {"answers": answers, "same": dict(same), "names": dict(counter)}, names
+    seen = sorted(seen_in({**known, **names}, texts))
+    return len(texts), {"answers": len(texts), "same": dict(same), "names": dict(counter), "seen": seen}, names
 
 
 def add_week(item, week, counted, names):
@@ -95,12 +96,14 @@ def update(data):
     if not done:
         raise ApiError("측정이 끝난 주가 없음")
     week = max(done)
-    todo = [item for item in data["items"] if week not in item["weeks"] and week >= max(item["weeks"])]
+    todo = [(item, week) for item in data["items"] if week not in item["weeks"] and week >= max(item["weeks"])]
+    # 문장으로 확인하지 못한 주가 있으면 다시 받아 채웁니다
+    todo += [(item, w) for item in data["items"] for w in sorted(item["weeks"]) if "seen" not in item["weeks"][w]]
     if not todo:
         print("새로 받을 주가 없어요. 지금 결과: {}".format(have))
         return 0
     failed = 0
-    for item in todo:
+    for item, week in todo:
         time.sleep(GAP)
         try:
             result = fetch(RESULTS.format(slug=item["slug"], week=week))
@@ -110,7 +113,7 @@ def update(data):
             if "QUOTA" in str(error) or str(error).startswith("401"):
                 raise
             continue
-        answers, counted, names = count(result, tests["items"][item["path"]], tests["not_product"])
+        answers, counted, names = count(result, tests["items"][item["path"]], tests["not_product"], item["names"])
         if answers:
             add_week(item, week, counted, names)
             print("받음: {} {}".format(item["label"], week))

@@ -1,148 +1,65 @@
 # -*- coding: utf-8 -*-
 """
-genrank_api.py가 저장한 GenRank.com API 응답(data/weeks.json)으로 화면을 만들어 site/ 에 둡니다.
-물건마다 주소가 하나씩 있고, 내용은 첫 HTML에 모두 들어갑니다.
+GenRank.com API 응답(data/weeks.json)과 시험표(data/tests.json)를 맞춰 site/ 에 화면을 만듭니다.
 
-끝까지 남은 이름 = 최근 9주 동안 한 주도 빠지지 않고 AI 답변에 나온 이름
+  /                    제품 이름으로 찾기
+  /laundry-capsule/    물건마다 한 쪽: AI가 말한 이름을 시험한 제품과 맞춰보기
+  /laundry-capsule/persil-disc-pro/   시험한 제품마다 한 쪽. 시험 결과는 옮기지 않고 원문으로 연결
 """
-import collections
 import datetime
 import html
 import json
 import os
 import re
 import shutil
+import sys
 import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from names import sort_names  # noqa: E402
+
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "site")
 SITE = "https://juyeni92-commits.github.io/ask-again/"
-HOME = "cordless-vacuum"
 esc = html.escape
+SAY = ("same", "brand", "none")
 
 
-def day(week, year=False):
-    y, m, d = map(int, week.split("-"))
+def day(iso, year=True):
+    y, m, d = map(int, iso.split("-"))
     return ("{}년 ".format(y) if year else "") + "{}월 {}일".format(m, d)
 
 
-def josa(word, with_final, without):
+def josa(word, a, b):
+    word = re.sub(r"[^가-힣0-9A-Za-z]", "", word)
     code = ord(word[-1]) - 0xAC00
-    return with_final if 0 <= code < 11172 and code % 28 else without
+    return a if 0 <= code < 11172 and code % 28 else b
 
 
-def top_fact(item, weeks, out):
-    """첫 주에 AI가 제일 많이 말한 이름은 끝까지 남았을까? (문장, 남았는지)"""
-    first = item["weeks"][weeks[0]]["names"]
-    most = max(first.values())
-    tops = [k for k in first if first[k] == most]
-    left = [k for k in tops if out[k] == len(weeks)]
-    if len(tops) == 1:
-        name = item["names"][tops[0]]
-        if left:
-            return "첫 주에 AI가 제일 많이 말한 “{}”{} 끝까지 남았어요.".format(name, josa(name, "은", "는")), True
-        return "첫 주에 AI가 제일 많이 말한 “{}”도 {}주째에 떨어졌어요.".format(name, out[tops[0]] + 1), False
-    if left:
-        return "첫 주에 AI가 제일 많이 말한 이름 {}개 중 {}개가 끝까지 남았어요.".format(len(tops), len(left)), True
-    return "첫 주에 AI가 제일 많이 말한 이름 {}개도 모두 떨어졌어요.".format(len(tops)), False
+def price_url(name):
+    return "https://search.shopping.naver.com/search/all?query=" + urllib.parse.quote(name)
 
 
-def next_monday(week):
-    day_ = datetime.date.fromisoformat(week) + datetime.timedelta(days=8)
-    return "{}월 {}일 월요일".format(day_.month, day_.day)
+def weeks_row(flags, weeks):
+    cells = "".join('<i class="{}"></i>'.format("on" if f else "") for f in flags)
+    return '<p class="wk"><span aria-hidden="true">{}</span>{}주 중 {}주에 나왔어요</p>'.format(cells, len(weeks), sum(flags))
 
 
-def summarize(item):
-    weeks = sorted(item["weeks"])
-    sets = [set(item["weeks"][w]["names"]) for w in weeks]
-    total = collections.Counter()
-    for w in weeks:
-        total.update(item["weeks"][w]["names"])
-    # 이름마다 몇 번째 주에 처음 빠지는지. 끝까지 있으면 len(weeks)
-    out = {k: next((i for i in range(1, len(weeks)) if k not in sets[i]), len(weeks)) for k in sets[0]}
-    seen, new = set(), []
-    for s in sets:
-        new.append(len(s - seen))
-        seen |= s
-    fact, top_left = top_fact(item, weeks, out)
-    return {"fact": fact, "top_left": top_left, "soon": sum(out[k] == 1 for k in out), "w": weeks, "new": new, "t": sum(item["weeks"][w]["answers"] for w in weeks),
-            "n": [[item["names"][k], out[k], total[k]] for k in sorted(out)]}
+def field(rows):
+    """AI가 말한 이름을 말한 횟수만큼 점으로 찍는다"""
+    dots = [k for kind in ("same", "brand", "none") for k in [kind] * sum(r["n"] for r in rows if r["kind"] == kind)]
+    per, size = 28, 12
+    path = {"same": "", "brand": "", "none": ""}
+    for i, k in enumerate(dots):
+        path[k] += "M{} {}h0".format(i % per * size + 6, i // per * size + 6)
+    height = (len(dots) + per - 1) // per * size
+    return ('<svg class="field" viewBox="0 0 {} {}" role="img" aria-label="이름 {}번 중 확인된 것 {}번">'.format(per * size, height, len(dots), dots.count("same"))
+            + "".join('<path class="{}" d="{}"/>'.format(k, p) for k, p in path.items() if p) + "</svg>")
 
 
-def won(name):
-    return "https://search.naver.com/search.naver?query=" + urllib.parse.quote(name + " 가격")
-
-
-def nav(items, root, here):
-    parts = []
-    for group in dict.fromkeys(i["group"] for i in items):
-        links = "".join('<a href="{}{}/">{}</a>'.format(root, i["path"], esc(i["label"]))
-                        for i in items if i["group"] == group and i["path"] != here)
-        if links:
-            parts.append("<h2>{}</h2><div>{}</div>".format(esc(group), links))
-    return "<nav>" + "".join(parts) + "</nav>"
-
-
-def options(items, root, here):
-    parts = []
-    for group in dict.fromkeys(i["group"] for i in items):
-        parts.append('<optgroup label="{}">{}</optgroup>'.format(esc(group), "".join(
-            '<option value="{}{}/"{}>{}</option>'.format(root, i["path"], " selected" if i["path"] == here else "", esc(i["label"]))
-            for i in items if i["group"] == group)))
-    return "".join(parts)
-
-
-def found(items):
-    """물건 전체에서 찾은 사실"""
-    first, soon = sum(len(i["s"]["n"]) for i in items), sum(i["s"]["soon"] for i in items)
-    lost = sum(not i["s"]["top_left"] for i in items)
-    return ("AI가 추천한 이름 10개 중 {:.0f}개는 바로 다음 주에 안 나왔어요. 물건 {}개 중 {}개는 첫 주에 AI가 제일 많이 말한 이름도 끝까지 못 남았어요."
-            ).format(10 * soon / first, len(items), lost)
-
-
-def page(items, index, data, home=False):
-    item, root = items[index], "" if home else "../"
-    s = item["s"]
-    q = "https://www.genrank.com/ko-kr/q/" + item["slug"]
-    weeks, last = s["w"], len(s["w"])
-    stay = sorted((x for x in s["n"] if x[1] == last), key=lambda x: -x[2])
-    first = len(s["n"])
-    url = SITE + ("" if home else item["path"] + "/")
-    span = "{} 주부터 {} 주까지".format(day(weeks[0], True), day(weeks[-1], weeks[0][:4] != weeks[-1][:4]))
-    left = "{}개만 남았어요".format(len(stay)) if stay else "하나도 안 남았어요"
-    if home:
-        title = "대신 물어봤어요: 내가 찍은 제품, 끝까지 살아남을까?"
-        desc = "AI가 추천한 제품, 다시 물어도 또 나올까요? 물건 {}개를 {}주 동안 AI에게 다시 물은 답변으로 확인해 보세요.".format(len(items), last)
-    else:
-        title = "{} 추천, AI에게 {}주 다시 물었더니 {} | 대신 물어봤어요".format(item["label"], last, "{}개만 남음".format(len(stay)) if stay else "하나도 안 남음")
-        desc = "“{}”를 {}주 동안 AI에게 다시 물었어요. 첫 주에 나온 이름 {}개 중 {}. {} 답변 {}개.".format(item["question"], last, first, left, span, s["t"])
-    result = "<h2>{}주 내내 나온 이름 {}개</h2><p>{}</p>".format(last, len(stay), esc(s["fact"]))
-    if stay:
-        result += "<ol>" + "".join('<li><a href="{}" target="_blank" rel="noopener">{}</a> (답변 {}개 중 {}개)</li>'.format(
-            esc(won(x[0])), esc(x[0]), s["t"], x[2]) for x in stay) + "</ol><p>이름을 누르면 가격을 찾아볼 수 있어요. 오래 남았다는 건 AI가 계속 말했다는 뜻이고, 제일 좋다는 뜻은 아니에요.</p>"
-    else:
-        result += "<p>첫 주에 나온 이름 {}개가 전부 사라졌어요. AI 답이 매번 바뀌는 질문이에요.</p>".format(first)
-    for i in range(1, last):
-        gone = [x[0] for x in s["n"] if x[1] == i]
-        if gone:
-            result += '<h2>{} 주에 떨어진 이름 {}개</h2><p class="gone">{}</p>'.format(day(weeks[i]), len(gone), esc(", ".join(gone)))
-    result += '<p>이 답변이 나온 곳: <a href="{}" target="_blank" rel="noopener">GenRank.com “{}”</a>, 측정 주 {}</p>'.format(q, esc(item["question"]), span)
-    names = "".join('<button class="n" aria-pressed="false"><span>{}</span><small>답변 {}개 중 {}개</small></button>'.format(esc(x[0]), s["t"], x[2]) for x in s["n"])
-    payload = {"l": item["label"], "q": item["question"], "t": s["t"], "w": weeks, "new": s["new"], "n": s["n"],
-               "fact": s["fact"], "next_day": next_monday(weeks[-1]) if data.get("auto") else "", "root": root, "path": item["path"],
-               "status": data["status"], "url": url, "next": root + items[(index + 1) % len(items)]["path"] + "/"}
-    fresh = " 매주 월요일에 새 답변으로 바뀌어요." if data.get("auto") else ""
-    view = {
-        "title": esc(title), "desc": esc(desc), "url": url, "root": root, "path": item["path"],
-        "og": SITE + "og/" + ("home" if home else item["path"]) + ".jpg",
-        "options": options(items, root, item["path"]),
-        "question": esc(item["question"]), "count": str(first), "names": names, "result": result,
-        "nav": nav(items, root, None if home else item["path"]), "total": str(len(items)), "found": found(items),
-        "source": '데이터 출처 <a href="{}" target="_blank" rel="noopener">GenRank.com</a>, {} {}주치 답변.{}'.format(q, span, last, fresh),
-        "data": json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"),
-    }
-    return re.sub(r"\{\{(\w+)\}\}", lambda m: view[m.group(1)], TEMPLATE)
+def fill(view):
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: str(view[m.group(1)]), PAGE)
 
 
 def write(path, text):
@@ -152,37 +69,164 @@ def write(path, text):
         f.write(text)
 
 
+def shell(title, desc, path, og, body, data, root, cls):
+    """모든 쪽이 함께 쓰는 틀"""
+    URLS.append(path)
+    write(path + "index.html", fill({
+        "title": esc(title), "desc": esc(desc), "url": SITE + path, "og": SITE + "og/" + og + ".jpg", "root": root, "body": body, "cls": cls,
+        "data": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")}))
+
+
+def status(data):
+    if data["status"] == "failed":
+        return '<p class="note" role="status">이번 주 AI 답을 아직 못 받았어요. 지금은 지난번에 받은 답이에요.</p>'
+    if data["status"] == "part":
+        return '<p class="note" role="status">이번 주 AI 답을 일부만 받았어요. 못 받은 물건은 지난번 답이에요.</p>'
+    return ""
+
+
+def source(item, test, weeks, data):
+    old = "" if (datetime.date.fromisoformat(data["updated"]) - datetime.date.fromisoformat(test["date"])).days <= 365 else " <b>1년이 넘은 시험이에요.</b>"
+    return ('<footer><h2>어디서 온 정보인가요</h2>'
+            '<p><b>AI 답</b> 출처 <a href="https://www.genrank.com/ko-kr/q/{slug}" target="_blank" rel="noopener">GenRank.com “{q}”</a>, {a} 주부터 {b} 주까지 {n}번 받은 답. 매주 새 답으로 바뀌어요.</p>'
+            '<p><b>시험</b> <a href="{url}" target="_blank" rel="noopener">{agency} {title} 시험({no})</a>, {date} 발표.{old} 시험한 제품 이름은 {checked}에 원문과 맞췄어요.</p>'
+            '<p><b>시험 결과</b> 등급과 숫자는 여기에 옮겨 적지 않았어요. 원문에서 직접 보세요. 시험한 그 제품에만 쓸 수 있는 결과예요.</p>'
+            '<p>광고나 제휴를 받지 않아요. AI가 많이 말했다고 더 좋은 제품이라는 뜻은 아니에요.</p></footer>').format(
+        slug=item["slug"], q=esc(item["question"]), a=day(weeks[0]), b=day(weeks[-1]), n=sum(w["answers"] for w in item["weeks"].values()),
+        url=esc(test["url"]), agency=TESTS["agency"], title=test["title"], no=test["no"], date=day(test["date"]), old=old,
+        checked=day(TESTS["checked"]))
+
+
+def item_page(item, data):
+    test, rows, weeks, path = item["t"], item["rows"], item["w"], item["path"] + "/"
+    total = sum(r["n"] for r in rows)
+    part = {k: sum(r["n"] for r in rows if r["kind"] == k) for k in SAY}
+    lists = ""
+    for kind, head in (("same", "시험한 제품과 이름이 같아요"), ("brand", "상표만 같거나, 어떤 제품인지 알 수 없어요"), ("none", "이번 시험에 없는 상표예요")):
+        head += " ({}개)".format(sum(r["kind"] == kind for r in rows))
+        lists += "<h3>{}</h3><p>{}</p>".format(head, esc(", ".join(r["name"] for r in rows if r["kind"] == kind)))
+    table = "".join('<li><a href="{}/">{}</a></li>'.format(p["slug"], esc(p["name"])) for p in test["products"])
+    found = ""
+    if test.get("found"):
+        f = test["found"]
+        found = '<section class="sheet"><h2>{}</h2>{}<p><a href="{}" target="_blank" rel="noopener">{}</a></p></section>'.format(
+            esc(f["h"]), "".join("<p>{}</p>".format(esc(p)) for p in f["p"]), esc(f["src"][1]), esc(f["src"][0]))
+    top = top_of(item)
+    body = ('<h1>{label} 추천,<br>시험한 건 몇 개?</h1>{status}'
+            '<p class="lead">AI에게 “{q}”라고 {n}주 동안 물어서 제일 많이 나온 이름 {nt}개예요.</p>'
+            '<div id="board" class="board"><ul class="tags">{tags}</ul></div>'
+            '<section class="count"><h2>AI가 이름을 {total}번 말했는데<br>시험 결과가 있는 건 <mark>{same}번</mark>이에요</h2><p>같은 이름이 여러 번 나온 것까지 모두 센 숫자예요.</p>{field}'
+            '<ul class="key"><li class="same">시험한 그 제품 {same}번</li><li class="brand">상표만 같거나 알 수 없음 {brand}번</li><li class="nope">이번 시험에 없음 {none}번</li></ul></section>'
+            '{box}{found}'
+            '<details><summary>시험한 제품 {m}개 모두 보기</summary><ul class="all">{table}</ul></details>'
+            '<details><summary>이름을 어떻게 나눴는지 보기</summary>{lists}<p>AI가 한 번도 말하지 않은 시험 제품은 여기에 없어요. 가게 이름이나 린스처럼 이 물건이 아닌 것은 뺐어요. 이름이 애매하면 확인된 것으로 치지 않았어요.</p></details>{others}{src}').format(
+        label=esc(item["label"]), status=status(data), q=esc(item["question"]), n=len(weeks), nt=len(top), tags="".join("<li>{}</li>".format(esc(r["name"])) for r in top), box=ask_box(), total=total, same=part["same"], brand=part["brand"], none=part["none"],
+        field=field(rows), m=len(test["products"]), found=found, table=table, lists=lists, others=others(item, "../"), src=source(item, test, weeks, data))
+    payload = {"page": "item", "root": "../", "items": [pack(item)]}
+    shell("{} 추천, AI가 말한 이름 중 {:.0f}%만 시험 결과가 있어요 | 대신 물어봤어요".format(item["label"], 100 * part["same"] / total),
+          "AI가 {}주 동안 추천한 {} 이름 {}번을 {} 시험표와 맞춰봤어요. 사려는 제품이 확인된 제품인지 바로 찾아보세요.".format(len(weeks), item["label"], total, TESTS["agency"]),
+          path, item["path"], body, payload, "../", "item")
+
+
+def product_page(item, p, data):
+    test, weeks = item["t"], item["w"]
+    row = next((r for r in item["rows"] if r["key"] == p["slug"]), None)
+    said = weeks_row(row["weeks"], weeks) if row else '<p class="wk">최근 {}주 동안 AI 답에 이 이름이 안 나왔어요.</p>'.format(len(weeks))
+    note = '<p class="note">{}</p>'.format(esc(p["note"])) if p["note"] else ""
+    body = ('<p class="up"><a href="../">{label} 이름 모두 보기</a></p><article class="ticket"><p class="stamp">시험한 제품이에요<small>{date} 발표</small></p>'
+            '<h1>{name}</h1><p>시험 결과가 있다는 뜻이고, 좋은 제품이라는 뜻은 아니에요. 살 때 <b>포장의 이름이 똑같은지</b> 보세요. 같은 상표의 다른 제품에는 이 결과를 쓰면 안 돼요.</p>{note}'
+            '<h2>시험 원문에서 볼 것</h2><p>{look}</p><p>한국소비자원이 {m}개를 함께 시험했어요. 등급과 숫자는 원문에서 직접 보세요.</p>'
+            '<h2>AI는 계속 말했을까</h2>{said}</article>'
+            '<div class="act"><a class="go" href="{url}" target="_blank" rel="noopener">시험 결과 원문 보기</a><a class="line" href="{shop}" target="_blank" rel="noopener">지금 값 보기</a><button type="button" class="line" id="send">같이 살 사람에게 보내기</button></div>{src}').format(
+        label=esc(item["label"]), date=day(test["date"]), name=esc(p["name"]), note=note, m=len(test["products"]), look=esc(test["look"]), url=esc(test["url"]),
+        said=said, shop=esc(price_url(p["name"])), src=source(item, test, weeks, data))
+    shell("{}, 확인된 제품일까? | 대신 물어봤어요".format(p["name"]),
+          "{}이 시험한 제품이에요({} 발표). 시험 원문과, AI가 최근 몇 주나 이 이름을 말했는지 보여줘요.".format(TESTS["agency"], day(test["date"])),
+          "{}/{}/".format(item["path"], p["slug"]), item["path"] + "-" + p["slug"], body,
+          {"page": "product", "path": item["path"], "key": p["slug"], "name": p["name"], "week": weeks[-1], "label": item["label"], "root": "../../"}, "../../", "product")
+
+
+def ask_box():
+    return ('<section class="mine"><h2>내가 받은 AI 답도 맞춰보기</h2><label class="find"><span>AI 답을 통째로 붙여넣거나, 제품 이름을 넣어보세요</span>'
+            '<textarea id="f" rows="3" autocomplete="off" spellcheck="false"></textarea></label>'
+            '<p class="safe">붙여넣은 글은 어디에도 보내지 않아요.</p><div id="out" aria-live="polite"></div></section>')
+
+
+def top_of(item):
+    return item["rows"][:12]
+
+
+def pack(item):
+    """화면에서 이름을 맞출 때 쓰는 자료. 나누는 규칙은 names.py 와 같다"""
+    test = item["t"]
+    return {"path": item["path"], "label": item["label"], "kind": test["kind"], "week": item["w"][-1], "nw": len(item["w"]),
+            "test": {k: test[k] for k in ("title", "date", "url", "look")},
+            "top": [r["key"] for r in top_of(item)],
+            "p": [[p["brand"], p["name"], p["slug"], p["match"], p["exclude"], p["brand_match"]] for p in test["products"]],
+            "r": [[r["key"], r["name"], r["kind"], r["of"], r["weeks"]] for r in item["rows"]]}
+
+
+def others(item, root):
+    return '<nav aria-label="다른 물건"><h2>다른 물건</h2>' + "".join(
+        '<a class="line" href="{}{}/">{}</a>'.format(root, i["path"], esc(i["label"])) for i in ITEMS if i is not item) + "</nav>"
+
+
+def home(data):
+    total = sum(r["n"] for i in ITEMS for r in i["rows"])
+    same = sum(r["n"] for i in ITEMS for r in i["rows"] if r["kind"] == "same")
+    cards = ""
+    for i in ITEMS:
+        n, s = sum(r["n"] for r in i["rows"]), sum(r["n"] for r in i["rows"] if r["kind"] == "same")
+        cards += ('<a class="thing" href="{}/"><b>{}</b><span class="bar"><i style="width:{:.1f}%"></i></span><small>AI가 말한 이름 {}번 중 {}번은 시험 결과가 있음</small></a>').format(
+            i["path"], esc(i["label"]), 100 * s / n, n, s)
+    weeks = sorted({w for i in ITEMS for w in i["w"]})
+    body = ('<h1>AI가 추천한 제품,<br>시험은 했을까?</h1><p class="lead">AI가 제일 많이 말한 이름을 실제 시험표와 한 번에 맞춰봐요. 무엇을 사려고 하세요?</p>{status}'
+            '<p id="last" class="note" hidden></p><div class="things">{cards}</div>{box}'
+            '<section class="count"><h2>AI가 이름을 {total:,}번 말했는데<br>시험 결과가 있는 건 <mark>{same}번</mark>이에요</h2><p>나머지는 시험에서 떨어진 게 아니라, 시험한 기록을 못 찾은 거예요. 더 좋은 제품일 수도 있어요.</p></section>'
+            '<footer><h2>어디서 온 정보인가요</h2><p><b>AI 답</b> 출처 {links}. {a} 주부터 {b} 주까지 받은 답이고, 매주 새 답으로 바뀌어요.</p>'
+            '<p><b>시험</b> {agency}이 {year}년에 발표한 시험 가운데 원문을 직접 맞춰본 것만 넣었어요.</p>'
+            '<p>광고나 제휴를 받지 않아요. 어떤 제품을 사라고 권하지 않아요.</p></footer>').format(
+        status=status(data), box=ask_box(), cards=cards, total=total, same=same, agency=TESTS["agency"], year="~".join(sorted({i["t"]["date"][:4] for i in ITEMS})), a=day(weeks[0]), b=day(weeks[-1]),
+        links=", ".join('<a href="https://www.genrank.com/ko-kr/q/{}" target="_blank" rel="noopener">GenRank.com {}</a>'.format(i["slug"], esc(i["label"])) for i in ITEMS))
+    shell("AI가 추천한 제품, 시험은 했을까? | 대신 물어봤어요",
+          "AI가 추천한 제품이 실제로 시험한 제품인지 대신 맞춰봐요. 한 번 누르면 시험 결과가 있는 제품과 아직 모르는 제품으로 나눠주고, AI에게 받은 답을 붙여넣어도 한꺼번에 확인돼요.", "", "home", body,
+          {"page": "home", "root": "", "items": [pack(i) for i in ITEMS]}, "", "home")
+
+
 def main():
+    global TESTS, ITEMS
+    with open(os.path.join(ROOT, "data", "tests.json"), encoding="utf-8") as f:
+        TESTS = json.load(f)
     with open(os.path.join(ROOT, "data", "weeks.json"), encoding="utf-8") as f:
         data = json.load(f)
-    items = data["items"]
+    ITEMS = [i for i in data["items"] if i["path"] in TESTS["items"]]
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(os.path.join(ROOT, "og"), os.path.join(OUT, "og"))
+    os.makedirs(OUT)
+    if os.path.isdir(os.path.join(ROOT, "og")):
+        shutil.copytree(os.path.join(ROOT, "og"), os.path.join(OUT, "og"))
     for name in ("style.css", "app.js"):
         shutil.copy(os.path.join(HERE, name), OUT)
-    for item in items:
-        item["s"] = summarize(item)
-    for i, item in enumerate(items):
-        write(item["path"] + "/index.html", page(items, i, data))
-    write("index.html", page(items, next(i for i, x in enumerate(items) if x["path"] == HOME), data, home=True))
-    write("404.html", MISSING.replace("{{nav}}", nav(items, "/ask-again/", None)))
-    # 다시 온 사람이 지난번에 찍은 제품이 새 주에도 나왔는지 확인할 때 쓴다
-    write("latest.json", json.dumps({"week": max(i["s"]["w"][-1] for i in items), "items": {
-        i["path"]: list(i["weeks"][i["s"]["w"][-1]]["names"]) for i in items}}, ensure_ascii=False, separators=(",", ":")))
-    urls = [SITE] + [SITE + i["path"] + "/" for i in items]
+    for item in ITEMS:
+        item["t"], item["w"] = TESTS["items"][item["path"]], sorted(item["weeks"])
+        item["rows"] = sort_names(item, item["t"])
+    home(data)
+    for item in ITEMS:
+        item_page(item, data)
+        for p in item["t"]["products"]:
+            product_page(item, p, data)
+    with open(os.path.join(HERE, "missing.html"), encoding="utf-8") as f:
+        write("404.html", f.read())
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-        "<url><loc>{}</loc><lastmod>{}</lastmod></url>\n".format(u, data["updated"]) for u in urls) + "</urlset>\n")
-    first = sum(len(i["s"]["n"]) for i in items)
-    stay = sum(x[1] == len(i["s"]["w"]) for i in items for x in i["s"]["n"])
-    print(found(items))
-    print("물건 {}개, 답변 {}개, 첫 주 이름 {}개, 남은 이름 {}개, 사라짐 {:.0f}%".format(
-        len(items), sum(i["s"]["t"] for i in items), first, stay, 100 * (first - stay) / first))
+        "<url><loc>{}{}</loc><lastmod>{}</lastmod></url>\n".format(SITE, u, data["updated"]) for u in URLS) + "</urlset>\n")
+    for item in ITEMS:
+        n = {k: sum(r["n"] for r in item["rows"] if r["kind"] == k) for k in SAY}
+        print("{}: 이름 {}번, 확인 {}번, 상표만 {}번, 없음 {}번".format(item["label"], sum(n.values()), n["same"], n["brand"], n["none"]))
+    print("쪽 {}개를 만들었어요".format(len(URLS)))
 
 
+URLS, ITEMS, TESTS = [], [], {}
 with open(os.path.join(HERE, "page.html"), encoding="utf-8") as _f:
-    TEMPLATE = _f.read()
-with open(os.path.join(HERE, "missing.html"), encoding="utf-8") as _f:
-    MISSING = _f.read()
+    PAGE = _f.read()
 
 if __name__ == "__main__":
     main()

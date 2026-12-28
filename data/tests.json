@@ -1,0 +1,568 @@
+{
+ "checked": "2026-12-28",
+ "agency": "한국소비자원",
+ "agency_url": "https://www.consumer.go.kr",
+ "not_product": [
+  "Costco",
+  "쿠팡",
+  "쿠팡 글로벌 배송",
+  "소비자24",
+  "LG전자",
+  "Publix",
+  "Target",
+  "월마트",
+  "Harris Teeter",
+  "이마트",
+  "SSG",
+  "컬리 (Kurly)",
+  "오아시스",
+  "Trader Joe's",
+  "그릭데이 스토어",
+  "머드스콘 공식 홈페이지",
+  "아이디어스",
+  "LocknLock"
+ ],
+ "items": {
+  "laundry-capsule": {
+   "kind": "세탁|빨래|캡슐 ?세제",
+   "not_item": "향기 ?부스터|페브리즈|PB$",
+   "label": "캡슐 세제",
+   "title": "캡슐형 세탁세제",
+   "no": "비교공감 제2026-13호",
+   "date": "2026-08-19",
+   "url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1081402",
+   "products": [
+    {
+     "brand": "리큐",
+     "name": "리큐 미니파워캡슐 프레시코튼",
+     "slug": "liq-mini-power",
+     "match": "미니 ?파워 ?캡슐.*프레시 ?코튼",
+     "exclude": "",
+     "brand_match": "리큐",
+     "note": ""
+    },
+    {
+     "brand": "비트",
+     "name": "비트 라벤더 클린 캡슐세제",
+     "slug": "beat-lavender-clean",
+     "match": "비트.*라벤더 ?클린",
+     "exclude": "",
+     "brand_match": "(?<![가-힣])비트(?!윈)",
+     "note": ""
+    },
+    {
+     "brand": "생활공작소",
+     "name": "생활공작소 고농축 캡슐형 세탁세제 라벤더향",
+     "slug": "saenggong-lavender",
+     "match": "생활공작소.*라벤더",
+     "exclude": "",
+     "brand_match": "생활공작소",
+     "note": ""
+    },
+    {
+     "brand": "스너글",
+     "name": "스너글 캡슐 세탁세제 허거블 코튼 클린 앤 케어",
+     "slug": "snuggle-huggable-cotton",
+     "match": "스너글.*허거블 ?코튼 ?클린 ?앤 ?케어",
+     "exclude": "딥 ?클린",
+     "brand_match": "스너글",
+     "note": "2026년 6월 12일 뒤로 새로 바뀐 제품이 나와서, 지금 파는 것과 다를 수 있어요."
+    },
+    {
+     "brand": "액츠",
+     "name": "액츠 퍼펙트 딥클린 캡슐세제",
+     "slug": "acts-perfect-deep-clean",
+     "match": "액츠 ?퍼펙트",
+     "exclude": "",
+     "brand_match": "액츠",
+     "note": ""
+    },
+    {
+     "brand": "커클랜드",
+     "name": "커클랜드 시그니춰 울트라 클린 팩세제",
+     "slug": "kirkland-ultra-clean",
+     "match": "커클랜드.*울트라 ?클린",
+     "exclude": "",
+     "brand_match": "커클랜드|kirkland",
+     "note": ""
+    },
+    {
+     "brand": "테크",
+     "name": "테크 수퍼볼 캡슐세제 알파",
+     "slug": "tech-superball-alpha",
+     "match": "테크.*(수퍼|슈퍼) ?볼.*알파",
+     "exclude": "",
+     "brand_match": "(?<![가-힣])테크(?!닉|놀)",
+     "note": ""
+    },
+    {
+     "brand": "퍼실",
+     "name": "퍼실 디스크 프로 (파우치)",
+     "slug": "persil-disc-pro",
+     "match": "퍼실 ?디스크 ?프로",
+     "exclude": "",
+     "brand_match": "퍼실|persil",
+     "note": ""
+    }
+   ],
+   "found": {
+    "h": "7년 전 시험을 추천 근거로 든 답도 있었어요",
+    "p": [
+     "2026년 10월 25일 주부터 12월 20일 주까지 받은 답 66개를 하나씩 읽었어요. 33개가 소비자원 시험을 말했는데, 그중 25개에는 언제 시험인지 없었어요.",
+     "3개는 2019년에 발표한 시험의 값(159원)을 썼어요. 셋 다 Claude의 11월 답이고, 같은 AI가 다른 주에는 올해 시험을 말하기도 했어요."
+    ],
+    "src": [
+     "2019년 시험 소개 글",
+     "https://mediahub.seoul.go.kr/archives/1253626"
+    ]
+   },
+   "look": "얼룩별 세척력, 찬물에서 녹는 속도, 1회 세탁비"
+  },
+  "dishwasher-detergent": {
+   "kind": "식기 ?세척기|식세기|설거지",
+   "not_item": "(?<!\\+)린스|클리너$|소금|세탁세제|PB$",
+   "label": "식기세척기 세제",
+   "title": "식기세척기 세제",
+   "no": "비교공감",
+   "date": "2026-01-08",
+   "url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1081256",
+   "products": [
+    {
+     "brand": "라비킷",
+     "name": "라비킷 식기세척기 세제",
+     "slug": "lavikit",
+     "match": "라비킷 식기세척기 ?세제",
+     "exclude": "",
+     "brand_match": "라비킷",
+     "note": ""
+    },
+    {
+     "brand": "생활공작소",
+     "name": "생활공작소 베이킹소다 식기세척기 세제 태블릿",
+     "slug": "saenggong-baking-soda",
+     "match": "생활공작소 베이킹 ?소다",
+     "exclude": "액체|분말",
+     "brand_match": "생활공작소",
+     "note": ""
+    },
+    {
+     "brand": "에코버",
+     "name": "에코버 올인원 식기세척기세제",
+     "slug": "ecover-all-in-one",
+     "match": "(에코버|ecover) 올인원",
+     "exclude": "제로|zero|액체|린스",
+     "brand_match": "에코버|ecover",
+     "note": ""
+    },
+    {
+     "brand": "자연퐁",
+     "name": "자연퐁 스팀워시 식기세척기용 세제 구연산&레몬",
+     "slug": "jayeonpong-citric-lemon",
+     "match": "자연퐁.*구연산",
+     "exclude": "액체|분말|캡슐",
+     "brand_match": "자연퐁",
+     "note": ""
+    },
+    {
+     "brand": "탐사",
+     "name": "탐사 올인원 식기세척기세제 타블렛",
+     "slug": "tamsa-all-in-one",
+     "match": "탐사.*올인원.*타블렛",
+     "exclude": "미니",
+     "brand_match": "탐사",
+     "note": ""
+    },
+    {
+     "brand": "프로쉬",
+     "name": "프로쉬 그린레몬 식기세척기 세제",
+     "slug": "frosch-green-lemon",
+     "match": "(프로쉬|frosch).*(그린 ?레몬|green lemon)",
+     "exclude": "미니|mini|액체|베이킹|캡슐세제",
+     "brand_match": "프로쉬|frosch",
+     "note": "‘그린레몬 미니’라는 다른 제품도 있어요. 그 제품에는 이 결과를 쓰면 안 돼요."
+    }
+   ],
+   "look": "일상 식기와 눌어붙은 음식의 세척력, 1회 값"
+  },
+  "greek-yogurt": {
+   "kind": "요거트|요구르트|그릭",
+   "not_item": "분리기|PB$",
+   "label": "그릭요거트",
+   "title": "그릭요거트",
+   "no": "비교공감",
+   "date": "2026-03-04",
+   "url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1081290",
+   "products": [
+    {
+     "brand": "곰곰",
+     "name": "곰곰 온가족 그릭요거트",
+     "slug": "gomgom-family",
+     "match": "곰곰 온가족",
+     "exclude": "",
+     "brand_match": "곰곰",
+     "note": ""
+    },
+    {
+     "brand": "그릭데이",
+     "name": "그릭데이 그릭요거트 시그니처",
+     "slug": "greekday-signature",
+     "match": "그릭데이 시그니처|그릭데이 그릭요거트 시그니처",
+     "exclude": "라이트|\\+",
+     "brand_match": "그릭데이",
+     "note": ""
+    },
+    {
+     "brand": "노브랜드",
+     "name": "노브랜드 그릭요거트",
+     "slug": "nobrand",
+     "match": "노브랜드.*그릭",
+     "exclude": "",
+     "brand_match": "노브랜드",
+     "note": ""
+    },
+    {
+     "brand": "덴마크",
+     "name": "덴마크 하이 그릭",
+     "slug": "denmark-hey-greek",
+     "match": "덴마크 하이 ?그릭",
+     "exclude": "",
+     "brand_match": "덴마크",
+     "note": ""
+    },
+    {
+     "brand": "매일 바이오",
+     "name": "매일 바이오 PROBIOTIC 그릭요거트 무가당 플레인",
+     "slug": "maeil-bio-unsweetened",
+     "match": "매일 ?바이오.*무가당",
+     "exclude": "락토프리",
+     "brand_match": "매일 바이오",
+     "note": ""
+    },
+    {
+     "brand": "매일 바이오",
+     "name": "매일 바이오 PROBIOTIC 그릭요거트 플레인",
+     "slug": "maeil-bio-plain",
+     "match": "매일 ?바이오 그릭 ?요거트 플레인",
+     "exclude": "락토프리|무가당",
+     "brand_match": "매일 ?바이오",
+     "note": ""
+    },
+    {
+     "brand": "불가리스",
+     "name": "불가리스 락토프리 그릭",
+     "slug": "bulgaris-lactofree",
+     "match": "불가리스.*락토프리.*그릭",
+     "exclude": "",
+     "brand_match": "불가리스",
+     "note": ""
+    },
+    {
+     "brand": "서울우유",
+     "name": "서울우유 더진한 그릭요거트",
+     "slug": "seoulmilk-thejinhan",
+     "match": "서울우유 더 ?진한",
+     "exclude": "소프트|플레인 요거트",
+     "brand_match": "서울우유|^더 ?진한 그릭",
+     "note": ""
+    },
+    {
+     "brand": "요즘",
+     "name": "요즘 플레인 그릭요거트",
+     "slug": "yozm-plain",
+     "match": "(요즘|yozm)( 그릭 ?요거트)? 플레인",
+     "exclude": "",
+     "brand_match": "요즘|yozm",
+     "note": ""
+    },
+    {
+     "brand": "요플레",
+     "name": "요플레 그릭 mild",
+     "slug": "yoplait-greek-mild",
+     "match": "요플레.*그릭.*(mild|마일드)",
+     "exclude": "",
+     "brand_match": "요플레",
+     "note": ""
+    },
+    {
+     "brand": "커클랜드",
+     "name": "커클랜드 시그니춰 그릭 요거트",
+     "slug": "kirkland-greek",
+     "match": "커클랜드 시그니[처춰] 그릭",
+     "exclude": "",
+     "brand_match": "커클랜드|kirkland|^KS",
+     "note": ""
+    },
+    {
+     "brand": "코우카키스",
+     "name": "코우카키스 그릭요거트 0%",
+     "slug": "koukakis-0",
+     "match": "코우카키스.*0 ?%",
+     "exclude": "",
+     "brand_match": "코우카키스",
+     "note": ""
+    },
+    {
+     "brand": "풀무원다논",
+     "name": "풀무원다논 그릭 설탕무첨가 플레인",
+     "slug": "danone-greek-nosugar",
+     "match": "풀무원 ?다논.*설탕 ?무첨가",
+     "exclude": "",
+     "brand_match": "풀무원",
+     "note": ""
+    },
+    {
+     "brand": "풀무원다논",
+     "name": "풀무원다논 그릭 플레인",
+     "slug": "danone-greek-plain",
+     "match": "풀무원 ?다논 그릭(요거트)? 플레인",
+     "exclude": "무첨가|무가당",
+     "brand_match": "풀무원",
+     "note": ""
+    },
+    {
+     "brand": "피코크",
+     "name": "피코크 에이클래스 시그니처 그릭요거트",
+     "slug": "peacock-aclass",
+     "match": "피코크 에이클래스",
+     "exclude": "",
+     "brand_match": "피코크",
+     "note": ""
+    },
+    {
+     "brand": "후디스",
+     "name": "후디스 그릭요거트 달지 않은 저지방",
+     "slug": "foodis-lowfat",
+     "match": "후디스.*저지방",
+     "exclude": "",
+     "brand_match": "후디스",
+     "note": ""
+    },
+    {
+     "brand": "후디스",
+     "name": "후디스 그릭요거트 플레인",
+     "slug": "foodis-plain",
+     "match": "후디스 그릭 ?요거트 플레인",
+     "exclude": "저지방|무지방|유기농",
+     "brand_match": "후디스",
+     "note": ""
+    }
+   ],
+   "found": {
+    "h": "시험 숫자를 다른 제품에 붙인 답도 있었어요",
+    "p": [
+     "2026년 12월 20일 주에 받은 Claude의 답은 고형분이 가장 높은 제품이 그릭데이 시그니처이고 33.8g이라고 했어요.",
+     "그런데 시험 원문에서 33.8g은 그릭데이가 아니라 요즘 플레인의 숫자예요. AI가 말한 숫자는 원문에서 한 번 더 보는 게 좋아요."
+    ],
+    "src": [
+     "시험 결과 원문",
+     "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1081290"
+    ]
+   },
+   "look": "단백질, 당류, 지방, 100g 값"
+  },
+  "spicy-ramen": {
+   "not_item": "^(농심|팔도|오뚜기|삼양|삼양식품|월마트|H마트|아마존|하림|쿠팡|금비)$|lottemart|네이버",
+   "kind": "라면|볶음면|불닭",
+   "label": "매운 라면",
+   "title": "매운맛 라면",
+   "no": "비교공감 제2026-18호",
+   "date": "2026-11-11",
+   "url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1081466",
+   "products": [
+    {
+     "brand": "신라면",
+     "name": "신라면",
+     "slug": "shin",
+     "match": "(?<!기존 )신라면(?! ?(더|the|블랙|건면|볶음|툼바|투움바|골드|시리즈|큰사발|컵|김치|똠)|보다| ?의 | ?에 | ?대비| ?기준| ?급| ?정도| ?수준)",
+     "exclude": "",
+     "brand_match": "신라면",
+     "note": ""
+    },
+    {
+     "brand": "신라면",
+     "name": "신라면 더레드",
+     "slug": "shin-the-red",
+     "match": "신라면 ?(더 ?레드|the ?red)",
+     "exclude": "큰사발|컵",
+     "brand_match": "신라면",
+     "note": ""
+    },
+    {
+     "brand": "삼양1963",
+     "name": "삼양1963",
+     "slug": "samyang-1963",
+     "match": "삼양 ?(라면 ?)?1963",
+     "exclude": "",
+     "brand_match": "삼양1963",
+     "note": ""
+    },
+    {
+     "brand": "삼양라면",
+     "name": "삼양라면 매운맛",
+     "slug": "samyang-spicy",
+     "match": "삼양라면 ?매운 ?맛",
+     "exclude": "큰컵|컵",
+     "brand_match": "삼양라면",
+     "note": ""
+    },
+    {
+     "brand": "열라면",
+     "name": "열라면",
+     "slug": "yeul",
+     "match": "(?<!마)(?<!핫)(?<!핫 )(?<!부)(?<!부 )(?<!기존 )(?<!칼칼한 )열라면(?! ?(시리즈|컵|큰컵)|보다| ?의 | ?에 )",
+     "exclude": "",
+     "brand_match": "열라면",
+     "note": ""
+    },
+    {
+     "brand": "진라면",
+     "name": "진라면 매운맛",
+     "slug": "jin-spicy",
+     "match": "진라면 ?매운 ?맛",
+     "exclude": "컵",
+     "brand_match": "진라면",
+     "note": ""
+    },
+    {
+     "brand": "틈새라면",
+     "name": "틈새라면 빨계떡",
+     "slug": "teumsae-ppalgyetteok",
+     "match": "틈새라면 ?빨계떡",
+     "exclude": "컵",
+     "brand_match": "틈새라면",
+     "note": ""
+    },
+    {
+     "brand": "신라면",
+     "name": "신라면 볶음면",
+     "slug": "shin-stirfry",
+     "match": "신라면 ?볶음면",
+     "exclude": "컵|큰사발",
+     "brand_match": "신라면",
+     "note": ""
+    },
+    {
+     "brand": "신라면",
+     "name": "신라면 툼바",
+     "slug": "shin-toomba",
+     "match": "신라면 ?(툼바|투움바)",
+     "exclude": "컵|큰사발",
+     "brand_match": "신라면",
+     "note": ""
+    },
+    {
+     "brand": "불닭",
+     "name": "까르보 불닭볶음면",
+     "slug": "carbo-buldak",
+     "match": "까르보 ?불닭(볶음면)?",
+     "exclude": "컵",
+     "brand_match": "불닭|까르보",
+     "note": ""
+    },
+    {
+     "brand": "불닭",
+     "name": "불닭볶음면",
+     "slug": "buldak",
+     "match": "(?<!핵)(?<!까르보)(?<!까르보 )(?<!로제)(?<!로제 )(?<!치즈)(?<!치즈 )(?<!커리 )(?<!크림 )불닭볶음면(?! ?(시리즈|까르보|탕면|컵|큰컵)|보다| ?계열| ?라인| ?정도| ?다음으로)",
+     "exclude": "",
+     "brand_match": "불닭|까르보",
+     "note": ""
+    },
+    {
+     "brand": "참깨라면",
+     "name": "참깨라면 볶음면",
+     "slug": "chamkkae-stirfry",
+     "match": "참깨라면 ?볶음면",
+     "exclude": "컵",
+     "brand_match": "참깨라면",
+     "note": ""
+    }
+   ],
+   "look": "매운 성분, 나트륨, 포화지방, 1봉지 값"
+  },
+  "moisturizer": {
+   "not_item": "핸드 ?크림|로션$|바디 ?워시",
+   "kind": "크림|보습|수분|피부",
+   "label": "보습크림",
+   "title": "보습크림",
+   "no": "비교공감 제2026-19호",
+   "date": "2026-11-17",
+   "url": "https://www.consumer.go.kr/user/ftc/consumer/cnsmrBBS/79/selectInfoRptDetail.do?infoId=A1081469",
+   "products": [
+    {
+     "brand": "네이처리퍼블릭",
+     "name": "네이처리퍼블릭 쉐어버터 스팀 크림(모이스트)",
+     "slug": "nature-shea-moist",
+     "match": "쉐어버터 ?스팀 ?크림.*모이스트",
+     "exclude": "",
+     "brand_match": "네이처리퍼블릭",
+     "note": "‘울트라’라는 다른 제품도 있어요. 그 제품에는 이 결과를 쓰면 안 돼요."
+    },
+    {
+     "brand": "라로슈포제",
+     "name": "라로슈포제 시카플라스트 멀티 리페어 크림 B5",
+     "slug": "laroche-cicaplast-cream",
+     "match": "시카플라스트 ?멀티 ?리페어 ?크림",
+     "exclude": "",
+     "brand_match": "라로슈포제|시카플라스트",
+     "note": ""
+    },
+    {
+     "brand": "바이오더마",
+     "name": "바이오더마 아토덤 크림 울트라",
+     "slug": "bioderma-atoderm-ultra",
+     "match": "아토덤 ?(크림 ?울트라|울트라 ?크림)",
+     "exclude": "",
+     "brand_match": "바이오더마|아토덤",
+     "note": ""
+    },
+    {
+     "brand": "세타필",
+     "name": "세타필 모이스춰라이징 크림",
+     "slug": "cetaphil-cream",
+     "match": "세타필 ?모이스[춰쳐처]라이징 ?크림",
+     "exclude": "",
+     "brand_match": "세타필",
+     "note": ""
+    },
+    {
+     "brand": "에스트라",
+     "name": "에스트라 아토베리어 365 크림",
+     "slug": "aestura-365",
+     "match": "(아토베리어|atobarrier) ?365 ?(크림|cream)",
+     "exclude": "로션|하이드로|수딩",
+     "brand_match": "에스트라|aestura|아토베리어",
+     "note": ""
+    },
+    {
+     "brand": "이니스프리",
+     "name": "이니스프리 그린티 세라마이드 크림",
+     "slug": "innisfree-greentea-ceramide",
+     "match": "그린티 ?세라마이드 ?크림",
+     "exclude": "",
+     "brand_match": "이니스프리",
+     "note": ""
+    },
+    {
+     "brand": "일리윤",
+     "name": "일리윤 세라마이드 아토 집중 크림",
+     "slug": "illiyoon-ceramide-ato",
+     "match": "일리윤 ?세라마이드 ?아토 ?집중 ?크림",
+     "exclude": "",
+     "brand_match": "일리윤",
+     "note": ""
+    },
+    {
+     "brand": "피지오겔",
+     "name": "피지오겔 데일리 모이스처 테라피 페이셜 크림",
+     "slug": "physiogel-dmt-facial",
+     "match": "피지오겔 ?(DMT|데일리 ?모이스[춰쳐처] ?테라피) ?페이셜 ?크림",
+     "exclude": "인텐시브|사이언스",
+     "brand_match": "피지오겔",
+     "note": "AI는 ‘DMT 페이셜 크림’이라고도 말했어요. DMT는 ‘데일리 모이스처 테라피’를 줄인 말이에요."
+    }
+   ],
+   "look": "보습력, 수분 증발 감소도, 사용감, 용량당 값"
+  }
+ }
+}

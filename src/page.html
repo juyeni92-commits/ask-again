@@ -17,23 +17,9 @@
 <link rel="stylesheet" href="{{root}}style.css">
 <script>document.documentElement.className='js'</script>
 </head>
-<body>
-<main>
-<header><h1>내가 찍은 제품, 끝까지 살아남을까?</h1><button id="snd">소리 끄기</button></header>
-<label id="ql" for="q">무엇을 사려고 하세요?</label>
-<select id="q">{{options}}</select>
-<p id="note" role="status" hidden></p>
-<div id="say" aria-live="polite"><b>“{{question}}”</b><p>첫 주에 AI가 말한 이름 {{count}}개예요. 하나 찍어보세요.</p></div>
-<div id="box" class="pick">{{names}}</div>
-<button id="go" class="big">다시 물어보기</button>
-<button id="s2" hidden>결과 보내기</button>
-<p id="fact" hidden></p>
-<footer>{{source}}</footer>
-<p id="found">{{found}}</p>
-<noscript><p>자바스크립트가 꺼져 있어 눌러볼 수는 없어요. 아래 “결과 바로 보기”에서 결과를 볼 수 있어요.</p></noscript>
-<details><summary>결과 바로 보기</summary>{{result}}</details>
-<details><summary>다른 물건 {{total}}개 보기</summary>{{nav}}</details>
-</main>
+<body class="{{cls}}">
+<header><a href="{{root}}./">대신 물어봤어요</a></header>
+<main>{{body}}</main>
 <script type="application/json" id="data">{{data}}</script>
 <script src="{{root}}app.js"></script>
 </body>

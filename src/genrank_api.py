@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-GenRank.com API를 불러 새 주의 답변을 받고, 제품 이름을 세어 data/weeks.json 에 저장합니다.
-화면에 나오는 이름, 떨어지는 주, 답변 수는 모두 여기서 받은 응답으로 만듭니다.
+GenRank.com API를 불러 새 주의 답변을 받고, 시험표와 맞춰 센 결과를 data/weeks.json 에 저장합니다.
+화면에 나오는 이름, 나온 주, 확인된 비율은 모두 여기서 받은 응답으로 만듭니다.
 
   GET https://www.genrank.com/api/v2/runs?language=ko
       새 주 측정이 끝났는지 확인
@@ -9,31 +9,30 @@ GenRank.com API를 불러 새 주의 답변을 받고, 제품 이름을 세어 d
       질문 하나에 대한 그 주의 AI 답변과 제품 이름
 
 API 키는 환경 변수 GENRANK_API_KEY 로만 읽고, 파일이나 화면에 남기지 않습니다.
-답변 원문은 저장하지 않고 제품 이름과 나온 횟수만 셉니다.
+답변 원문은 저장하지 않고, 원문에서 찾은 제품 이름과 나온 횟수만 셉니다.
 """
 import collections
 import datetime
 import json
 import os
-import re
+import sys
 import time
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from names import sort_answer  # noqa: E402
+
 RUNS = "https://www.genrank.com/api/v2/runs?language=ko"
 RESULTS = "https://www.genrank.com/api/v2/questions/{slug}/results?language=ko&week={week}"
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "weeks.json")
+TESTS = os.path.join(os.path.dirname(DATA), "tests.json")
 KEEP = 9      # 항상 최근 9주만 씁니다
 GAP = 6.5     # 분당 10건 한도를 지키는 간격(초)
 
 
 class ApiError(Exception):
     pass
-
-
-def key_of(name):
-    """띄어쓰기와 기호만 다른 이름을 같은 이름으로 봅니다."""
-    return re.sub(r"[\s\W]", "", name).lower()
 
 
 def fetch(url):
@@ -61,22 +60,25 @@ def fetch(url):
             raise ApiError(type(error).__name__)
 
 
-def count(result):
-    """답변마다 같은 제품은 한 번만 셉니다."""
-    names, counter, answers = {}, collections.Counter(), 0
+def count(result, test, not_product):
+    """답마다 같은 제품은 한 번만 셉니다. 시험한 제품인지는 답의 문장으로 정합니다."""
+    same, names, counter, answers = collections.Counter(), {}, collections.Counter(), 0
     for response in result.get("responses") or []:
-        if not (response.get("response_text") or "").strip():
+        text = response.get("response_text") or ""
+        if not text.strip():
             continue
         answers += 1
-        found = [e.get("name") for e in response.get("entities") or [] if e.get("name")]
-        counter.update({key_of(name) for name in found if key_of(name)})
-        for name in found:
-            names.setdefault(key_of(name), name)
-    return answers, dict(counter), names
+        found, rest = sort_answer(text, [e.get("name") for e in response.get("entities") or []],
+                                  test["products"], not_product, test["not_item"])
+        same.update(found)
+        counter.update(rest.keys())
+        for key, name in rest.items():
+            names.setdefault(key, name)
+    return answers, {"answers": answers, "same": dict(same), "names": dict(counter)}, names
 
 
-def add_week(item, week, answers, counter, names):
-    item["weeks"][week] = {"answers": answers, "names": counter}
+def add_week(item, week, counted, names):
+    item["weeks"][week] = counted
     for old in sorted(item["weeks"])[:-KEEP]:
         del item["weeks"][old]
     used = {k for w in item["weeks"].values() for k in w["names"]}
@@ -85,6 +87,8 @@ def add_week(item, week, answers, counter, names):
 
 
 def update(data):
+    with open(TESTS, encoding="utf-8") as f:
+        tests = json.load(f)
     have = max(max(item["weeks"]) for item in data["items"])
     runs = fetch(RUNS).get("runs") or []
     done = [r["week_start"] for r in runs if r.get("status") == "completed" and r.get("scope") != "regional"]
@@ -106,9 +110,9 @@ def update(data):
             if "QUOTA" in str(error) or str(error).startswith("401"):
                 raise
             continue
-        answers, counter, names = count(result)
+        answers, counted, names = count(result, tests["items"][item["path"]], tests["not_product"])
         if answers:
-            add_week(item, week, answers, counter, names)
+            add_week(item, week, counted, names)
             print("받음: {} {}".format(item["label"], week))
         else:
             failed += 1
